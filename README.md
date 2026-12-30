@@ -47,7 +47,7 @@ Jak widać, na zbiorze testowym model osiągnął dokładność bliską 80% oraz
 
 ## Trening modelu
 
-- PLLuM 4B Chat i QLoRA
+- HerBERT
 
 ## Działanie
 
