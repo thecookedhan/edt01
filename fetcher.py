@@ -48,24 +48,44 @@ def extract_video_id(url_or_id: str) -> str | None:
     return None
 
 
+def _looks_non_polish_script(text: str) -> bool:
+    # odrzuce ewidentne śmieci
+    for ch in text:
+        code = ord(ch)
+        if (
+            0x0400 <= code <= 0x052F  # cyrylica
+            or 0x0600 <= code <= 0x06FF  # arabski
+            or 0x4E00 <= code <= 0x9FFF  # CJK
+            or 0x3040 <= code <= 0x30FF  # kana
+        ):
+            return True
+    return False
+
+
 def search_videos(
     query: str,
     *,
     api_key: str | None = None,
     max_results: int = 5,
     relevance_language: str = "pl",
+    region_code: str = "PL",
+    filter_comments: bool = False,
     timeout: float = 15.0,
 ) -> list[dict[str, str]]:
-    """wyszukuje filmy po frazie"""
+    """wyszukuje filmy po frazie (z preferencją PL i opcjonalnym odfiltrowaniem braku komentarzy)"""
     key = _get_api_key(api_key)
+    target = max(1, min(max_results, 15))
+    fetch_limit = min(15, target * 2 + 2) if filter_comments else target
+
     resp = requests.get(
         f"{BASE_URL}/search",
         params={
             "part": "snippet",
             "type": "video",
             "q": query,
-            "maxResults": max(1, min(max_results, 15)),
+            "maxResults": fetch_limit,
             "relevanceLanguage": relevance_language,
+            "regionCode": region_code,
             "key": key,
         },
         timeout=timeout,
@@ -77,14 +97,41 @@ def search_videos(
     for item in resp.json().get("items", []):
         vid = (item.get("id") or {}).get("videoId")
         snip = item.get("snippet") or {}
-        if vid:
-            out.append(
-                {
-                    "video_id": vid,
-                    "title": snip.get("title", vid),
-                    "channel": snip.get("channelTitle", ""),
-                }
+        if not vid:
+            continue
+
+        title = snip.get("title", vid)
+        desc = snip.get("description", "")
+        if relevance_language == "pl" and (_looks_non_polish_script(title) or _looks_non_polish_script(desc)):
+            continue
+
+        if filter_comments:
+            check = requests.get(
+                f"{BASE_URL}/commentThreads",
+                params={
+                    "part": "snippet",
+                    "videoId": vid,
+                    "maxResults": 1,
+                    "textFormat": "plainText",
+                    "key": key,
+                },
+                timeout=timeout,
             )
+            if check.status_code == 403:
+                continue
+            if check.ok and not (check.json().get("items") or []):
+                continue
+
+        out.append(
+            {
+                "video_id": vid,
+                "title": title,
+                "channel": snip.get("channelTitle", ""),
+            }
+        )
+        if len(out) >= target:
+            break
+
     return out
 
 
@@ -124,6 +171,7 @@ def fetch_comments(
 
     items: list[CommentItem] = []
     page_token: str | None = None
+    safe_order = order if order in {"relevance", "time"} else "relevance"
 
     while len(items) < max_comments:
         batch_size = min(100, max_comments - len(items))
@@ -131,7 +179,7 @@ def fetch_comments(
             "part": "snippet",
             "videoId": video_id,
             "maxResults": batch_size,
-            "order": order,
+            "order": safe_order,
             "textFormat": "plainText",
             "key": key,
         }
@@ -139,6 +187,8 @@ def fetch_comments(
             params["pageToken"] = page_token
 
         resp = requests.get(f"{BASE_URL}/commentThreads", params=params, timeout=timeout)
+        if resp.status_code == 403 and "commentsDisabled" in resp.text:
+            return []
         if not resp.ok:
             raise YouTubeAPIError(f"commentThreads {resp.status_code}: {resp.text[:350]}")
 
