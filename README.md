@@ -79,4 +79,4 @@ JARVIS (tak tak, żywcem ukradzione z Marvela no i co) to lokalna apka webowa (b
 2) backend (```server.py```), który udsotępnia endpointy, ładuje model, liczy softmax po 4 klasach i zwraca etykiety wraz z pewnością
 3) interfejs (```index.html```), który oferuje szybkie przyciski tematów, karty KPI, pasek proporcji nastrojów, filtorwanie po klasie i frazie, a także eksport wyników do ```.csv```
 
-<img width="1885" height="872" alt="image" src="https://github.com/user-attachments/assets/27f9ee26-7558-4910-9df1-6cec627b4a9c" />
+<img width="1885" height="862" alt="Zrzut ekranu 2026-12-30 122150" src="https://github.com/user-attachments/assets/f3a1734a-f0a5-4ddb-a196-3fa926886b7e" />
