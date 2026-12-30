@@ -80,3 +80,15 @@ JARVIS (tak tak, żywcem ukradzione z Marvela no i co) to lokalna apka webowa (b
 3) interfejs (```index.html```), który oferuje szybkie przyciski tematów, karty KPI, pasek proporcji nastrojów, filtorwanie po klasie i frazie, a także eksport wyników do ```.csv```
 
 <img width="1885" height="862" alt="Zrzut ekranu 2026-12-30 122150" src="https://github.com/user-attachments/assets/f3a1734a-f0a5-4ddb-a196-3fa926886b7e" />
+
+## Uruchamianie
+
+Klonowanie repozytorium:
+```
+git clone https://github.com/thecookedhan/edt01
+```
+
+W głównym folderze projektu wykonać:
+```
+python -m uvicorn server:app --host 127.0.0.1 --port 8000 --reload
+```
