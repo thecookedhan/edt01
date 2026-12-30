@@ -14,7 +14,7 @@ from transformers import AutoModelForSequenceClassification, AutoTokenizer
 try:
     from fetcher import CommentItem, YouTubeAPIError, extract_video_id, fetch_comments, search_videos
 except ImportError:
-    from youtube_fetcher import (  # type: ignore
+    from youtube_fetcher import (
         CommentItem,
         YouTubeAPIError,
         extract_video_id,
@@ -24,13 +24,13 @@ except ImportError:
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
-DEFAULT_MODEL_DIR = str(BASE_DIR / "herbert-polemo-out" / "checkpoint-411")
+DEFAULT_MODEL_DIR = os.getenv("MODEL_DIR", "thecookedhan/herbert-polemo-out").strip()
 
 CLASS_META: dict[str, dict[str, str]] = {
-    "plus": {"pl": "Pozytywny", "code": "POS", "color": "#10b981"},
-    "minus": {"pl": "Negatywny", "code": "NEG", "color": "#f43f5e"},
+    "plus": {"pl": "Pozytywny", "code": "POS", "color": "#00e599"},
+    "minus": {"pl": "Negatywny", "code": "NEG", "color": "#ff4d6d"},
     "zero": {"pl": "Neutralny", "code": "NEU", "color": "#38bdf8"},
-    "amb": {"pl": "Mieszany", "code": "AMB", "color": "#f59e0b"},
+    "amb": {"pl": "Mieszany", "code": "AMB", "color": "#ffb020"},
 }
 
 app = FastAPI(title="JARVIS-Tube API")
@@ -40,28 +40,40 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 _MODEL_CACHE: dict[str, tuple[Any, Any, torch.device]] = {}
 
 
-def get_model(model_dir: str) -> tuple[Any, Any, torch.device]:
-    resolved = str(Path(model_dir).resolve())
-    if resolved in _MODEL_CACHE:
-        return _MODEL_CACHE[resolved]
+def _is_local_path(value: str) -> bool:
+    p = Path(value)
+    if p.exists():
+        return True
+    if value.startswith((".", "/", "\\")) or (len(value) >= 2 and value[1] == ":"):
+        return True
+    return False
 
-    if not Path(resolved).is_dir():
-        raise HTTPException(status_code=400, detail=f"Nie znaleziono folderu modelu: {resolved}")
+
+def get_model(model_dir: str) -> tuple[Any, Any, torch.device]:
+    source = (model_dir or DEFAULT_MODEL_DIR).strip()
+    is_local = _is_local_path(source)
+    cache_key = str(Path(source).resolve()) if is_local else source
+
+    if cache_key in _MODEL_CACHE:
+        return _MODEL_CACHE[cache_key]
+
+    if is_local and not Path(cache_key).is_dir():
+        raise HTTPException(status_code=400, detail=f"nie znaleziono folderu modelu: {cache_key}")
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     try:
-        tokenizer = AutoTokenizer.from_pretrained(resolved)
+        tokenizer = AutoTokenizer.from_pretrained(cache_key)
     except Exception:
         tokenizer = AutoTokenizer.from_pretrained("allegro/herbert-base-cased")
 
     try:
-        model = AutoModelForSequenceClassification.from_pretrained(resolved)
+        model = AutoModelForSequenceClassification.from_pretrained(cache_key)
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Błąd wczytywania modelu: {exc}") from exc
+        raise HTTPException(status_code=400, detail=f"błąd wczytywania modelu: {exc}") from exc
 
     model.to(device)
     model.eval()
-    _MODEL_CACHE[resolved] = (tokenizer, model, device)
+    _MODEL_CACHE[cache_key] = (tokenizer, model, device)
     return tokenizer, model, device
 
 
@@ -99,7 +111,9 @@ def api_search(req: SearchRequest) -> dict[str, Any]:
         videos = search_videos(req.query, api_key=key, max_results=req.max_results)
         return {"videos": videos}
     except YouTubeAPIError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        msg = str(exc)
+        status_code = 403 if "403" in msg else 400
+        raise HTTPException(status_code=status_code, detail=msg) from exc
 
 
 @app.post("/api/analyze")
@@ -124,7 +138,9 @@ def api_analyze(req: AnalyzeRequest) -> dict[str, Any]:
             video_title=video_title,
         )
     except YouTubeAPIError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        msg = str(exc)
+        status_code = 403 if "403" in msg else 400
+        raise HTTPException(status_code=status_code, detail=msg) from exc
 
     if not comments:
         return {"video_title": video_title or video_id, "items": []}
