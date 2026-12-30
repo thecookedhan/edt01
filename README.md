@@ -69,9 +69,14 @@ Jak widać dostrojony HerBERT wyraźnie przewyższa baseline. Dokładność wzro
 
 ### Pobieranie opinii z Inernetu
 
-
+Do testowania modelu w warunkach "zbliżonych do produkcyjnych" (po prostu zgodnie z instrukcją, zaciągając dane z Internetu) wykorzystałyśmy TouTube Data API v3 (konkretnie pobieranie komentarzy pod polskimi materiałami recenzenckimi np. dotyczącymi hoteli, technologii, etc.). Jest to o tyle wygodne, że mamy oficjalny endpoint JSON bez scrapowania HTML i omijania zabezpieczeń antybotowych xDDD Pozwala nam to na weyfikację, jak model dostrojony na zbiorze PolEmo 2.0 zachowuje się na nieformalnym, współczesnym języku internetowym (skróty, mowa potoczna, ironia, brak interpunkcji, itd.). Jedynym minusem może tu być niepełne dopasowanie dziedziny, bo jak wspominałyśmy PolEmo 2.0 pochodzi z recenzji domenowych, no a komentarze na YouTube często oceniają samego twórce, montaż lub ranking, a nie usługę czy produkt (dlatego rozważamy jeszcze trening na innym zbirze i testy na innych danych). Ponadto na YouTube jest dużo trolli :(( Część komentarzy to żarty, creepypasty, spam i inne takie co znacznie podnosi udział klas ```zero/amb``` lub wgl obniża trafność względem czystych recenzji.
 
 ### Interfejs graficzny
 
+JARVIS (tak tak, żywcem ukradzione z Marvela no i co) to lokalna apka webowa (backend FastAPI + front w czystym HTML/CSS/JS). Zaprojektowana z naciskiem na prostą obsługę (głównie przyciski, bez wpisywania niczego dosłownie) i czytelny podgląd działania modelu na żywo z możliwością zatrzymania strumienia. Mamy tu właściwie trzy warstwy:
 
+1) warstwa danych (```fetcher.py```), która wyszukuje filmy po haśle lub parsuje po ID/linkach i pobiera komentarze z zachowaniem limitu i kolejności (nowe/trafne)
+2) backend (```server.py```), który udsotępnia endpointy, ładuje model, liczy softmax po 4 klasach i zwraca etykiety wraz z pewnością
+3) interfejs (```index.html```), który oferuje szybkie przyciski tematów, karty KPI, pasek proporcji nastrojów, filtorwanie po klasie i frazie, a także eksport wyników do ```.csv```
 
+<img width="1885" height="872" alt="image" src="https://github.com/user-attachments/assets/27f9ee26-7558-4910-9df1-6cec627b4a9c" />
