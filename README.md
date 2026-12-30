@@ -47,8 +47,24 @@ Jak widać, na zbiorze testowym model osiągnął dokładność bliską 80% oraz
 
 ## Trening modelu
 
-- HerBERT
+Do zadania zamkniętej klasyfikacji sentymentu w 4 klasach (wg zbioru) wybrałyśmy dedykowany polski model enkoderowy HerBERT. Jego trening przeprowadziłyśmy na pełnym zbiorze treningowym PolEmo 2.0, z walidacją i finalną ewaluacją na odpowiednich podzbiorach, przy zachowaniu identycznego mapowania etykiet jak w baseline :) Jeśli chodzi o konfigurację treningu, wstępnie przyjęłyśmy takie parametry:
 
-## Działanie
+- maksymalna długość sekwencji = 192 tokeny (ze względu na limit VRAM)
+- współczynnik uczenia = 2e-5
+- efektywny batch size = 16
+- liczba epok = 3
 
-- prosta apka w streamlit do wizualek i done
+Poniżej wyniki po treningu tego modelu:
+
+<img width="490" height="155" alt="image" src="https://github.com/user-attachments/assets/5d4802f3-a889-41df-8eff-7134ca4e80f2" />
+<img width="320" height="42" alt="image" src="https://github.com/user-attachments/assets/7521a64a-2fde-4a21-94ab-95f00e6c9ae1" />
+
+Oraz porównanie z baselinem :)
+
+<img width="712" height="117" alt="image" src="https://github.com/user-attachments/assets/3a36cad8-78ee-4136-8f20-7c22b3a04e57" />
+
+Jak widać dostrojony HerBERT wyraźnie przewyższa baseline. Dokładność wzrosła tu aż o około 10 punktów procentowych. Co istotne, największą poprawę widzimy dla klasy niejednoznacznej (która dla baseline stanowiła spory problem).
+
+## Aplikacja
+
+wg instrukcji/karty projektu
