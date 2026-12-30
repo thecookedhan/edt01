@@ -67,4 +67,11 @@ Jak widać dostrojony HerBERT wyraźnie przewyższa baseline. Dokładność wzro
 
 ## Aplikacja
 
-wg instrukcji/karty projektu
+### Pobieranie opinii z Inernetu
+
+
+
+### Interfejs graficzny
+
+
+
