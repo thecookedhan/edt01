@@ -1,1 +1,820 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JARVIS — opinions monitoring on request</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg: #040912;
+      --grid: rgba(34, 211, 238, 0.055);
+      --panel: rgba(7, 15, 29, 0.92);
+      --card: rgba(11, 23, 43, 0.88);
+      --line: rgba(148, 184, 219, 0.18);
+      --line-hi: rgba(34, 211, 238, 0.55);
+      --text: #f1f7ff;
+      --muted: #93adc9;
+      --cyan: #22d3ee;
+      --pos: #00e599;
+      --neg: #ff4d6d;
+      --neu: #38bdf8;
+      --amb: #ffb020;
+    }
 
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Space Grotesk", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 17px;
+      line-height: 1.55;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 78% 12%, rgba(34, 211, 238, 0.12), transparent 42%),
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: auto, 44px 44px, 44px 44px;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      stroke-width: 2;
+      flex: 0 0 auto;
+    }
+
+    .ico-sm {
+      width: 14px;
+      height: 14px;
+      stroke-width: 2;
+      flex: 0 0 auto;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      min-height: 100vh;
+    }
+
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand-main {
+      margin: 0;
+      font-size: 2.05rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+      line-height: 1.05;
+    }
+
+    .brand-sub {
+      margin-top: 5px;
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .sec-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .seg-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .seg-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: 0.96rem;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: rgba(13, 27, 50, 0.9);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    button:hover {
+      border-color: var(--line-hi);
+      background: rgba(18, 40, 72, 0.95);
+    }
+
+    button.active-pill {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: var(--cyan);
+      color: #cffafe;
+    }
+
+    button.go {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1.04rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #03131c;
+    }
+
+    button.go:hover {
+      background: #67e8f9;
+    }
+
+    aside > button {
+      width: 100%;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: 0.98rem;
+      color: var(--text);
+      background: rgba(4, 9, 18, 0.85);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    .settings-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      background: rgba(4, 9, 18, 0.75);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .settings-panel.open { display: flex; }
+
+    main {
+      padding: 24px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 1480px;
+      width: 100%;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hud-ring {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--line-hi);
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      background: rgba(34, 211, 238, 0.06);
+      color: var(--cyan);
+    }
+
+    .source-title {
+      margin: 0;
+      font-size: 1.48rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .source-sub {
+      color: var(--cyan);
+      font-size: 0.84rem;
+      letter-spacing: 0.08em;
+      margin-top: 2px;
+    }
+
+    .stream-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button.stop-btn {
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border-radius: 6px;
+      border: 1.5px solid var(--neg);
+      background: rgba(255, 77, 109, 0.16);
+      color: #ffe4ea;
+    }
+
+    button.stop-btn.paused {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.18);
+      color: #cffafe;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(140px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+
+    .kpi-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+    }
+
+    .kpi-val {
+      margin-top: 6px;
+      font-size: 2.15rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .bar-box {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+
+    .bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 1rem;
+    }
+
+    .ratio {
+      display: flex;
+      height: 20px;
+      border-radius: 4px;
+      overflow: hidden;
+      background: rgba(4, 9, 18, 0.9);
+      border: 1px solid var(--line);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.94rem;
+    }
+
+    .chip.active {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      color: #03131c;
+      font-weight: 700;
+    }
+
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .item {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px 20px;
+    }
+
+    .item-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .meta-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .meta-pair {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      background: rgba(4, 9, 18, 0.75);
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .item-text {
+      font-size: 1.12rem;
+      line-height: 1.6;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .err {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: rgba(255, 77, 109, 0.14);
+      border: 1px solid var(--neg);
+      color: #ffe4ea;
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <div>
+        <h1 class="brand-main mono">JARVIS</h1>
+        <div class="brand-sub">opinions monitoring on request</div>
+      </div>
+
+      <div>
+        <div class="sec-title">Szybkie tematy</div>
+        <div class="presets">
+          <button type="button" class="preset" data-q="recenzja hotelu Polska">Hotele</button>
+          <button type="button" class="preset" data-q="wizyta u lekarza opinie">Lekarze</button>
+          <button type="button" class="preset" data-q="recenzja telefonu Polska">Sprzęt</button>
+          <button type="button" class="preset" data-q="recenzja restauracji Polska">Jedzenie</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Link lub hasło</div>
+        <input id="sourceInput" type="text" value="hotel polska" />
+      </div>
+
+      <button id="searchBtn" type="button">
+        <i data-lucide="search" class="ico"></i>
+        <span>Znajdź filmy</span>
+      </button>
+
+      <div id="videoBox" style="display:none;">
+        <div class="sec-title">Film</div>
+        <select id="videoSelect"></select>
+      </div>
+
+      <div>
+        <div class="sec-title">Ile komentarzy</div>
+        <div class="seg-3">
+          <button type="button" class="cnt-btn" data-n="40">40</button>
+          <button type="button" class="cnt-btn active-pill" data-n="80">80</button>
+          <button type="button" class="cnt-btn" data-n="150">150</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Kolejność komentarzy</div>
+        <div class="seg-2">
+          <button type="button" class="ord-btn active-pill" data-o="relevance">Trafne</button>
+          <button type="button" class="ord-btn" data-o="time">Nowe</button>
+        </div>
+      </div>
+
+      <button id="analyzeBtn" class="go" type="button">
+        <i data-lucide="play" class="ico"></i>
+        <span>START ANALIZY</span>
+      </button>
+
+      <button id="settingsBtn" type="button">
+        <i data-lucide="settings" class="ico"></i>
+        <span>Ustawienia (klucz / model)</span>
+      </button>
+      <div id="settingsPanel" class="settings-panel">
+        <div>
+          <div class="sec-title">YouTube API Key</div>
+          <input id="apiKey" type="password" />
+        </div>
+        <div>
+          <div class="sec-title">Folder modelu</div>
+          <input id="modelDir" type="text" />
+        </div>
+      </div>
+
+      <div id="errBox" class="err"></div>
+    </aside>
+
+    <main>
+      <div class="topbar">
+        <div class="title-group">
+          <div class="hud-ring" aria-hidden="true">
+            <i data-lucide="radio" class="ico"></i>
+          </div>
+          <div>
+            <div id="videoTitle" class="source-title">Wybierz temat po lewej i kliknij START ANALIZY</div>
+            <div id="statusLine" class="source-sub mono">GOTOWY</div>
+          </div>
+        </div>
+        <div class="stream-actions">
+          <button id="stopBtn" class="stop-btn" type="button">
+            <i data-lucide="pause" class="ico"></i>
+            <span>ZATRZYMAJ STRUMIEŃ</span>
+          </button>
+          <button id="csvBtn" type="button">
+            <i data-lucide="download" class="ico"></i>
+            <span>CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label"><span class="dot" style="background:var(--cyan);"></span>Bilans netto</div>
+          <div id="kpiNet" class="kpi-val mono">0.0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="dot" style="background:var(--pos);"></span>Pozytywne</div>
+          <div id="kpiPlus" class="kpi-val mono">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="dot" style="background:var(--neg);"></span>Negatywne</div>
+          <div id="kpiMinus" class="kpi-val mono">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="dot" style="background:var(--neu);"></span>Neutralne</div>
+          <div id="kpiZero" class="kpi-val mono">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="dot" style="background:var(--amb);"></span>Mieszane</div>
+          <div id="kpiAmb" class="kpi-val mono">0</div>
+        </div>
+      </div>
+
+      <div class="bar-box">
+        <div class="bar-top">
+          <strong>Rozkład nastrojów</strong>
+          <span id="progText" class="mono" style="color:var(--muted);">0 / 0</span>
+        </div>
+        <div class="ratio">
+          <div id="bPlus" style="background:var(--pos); width:0%;"></div>
+          <div id="bAmb"  style="background:var(--amb); width:0%;"></div>
+          <div id="bZero" style="background:var(--neu); width:0%;"></div>
+          <div id="bMinus" style="background:var(--neg); width:0%;"></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="filters">
+          <button class="chip active" data-f="all">Wszystkie</button>
+          <button class="chip" data-f="plus">Pozytywne</button>
+          <button class="chip" data-f="minus">Negatywne</button>
+          <button class="chip" data-f="zero">Neutralne</button>
+          <button class="chip" data-f="amb">Mieszane</button>
+        </div>
+        <input id="filterInput" type="search" placeholder="Filtruj treść..." style="width:240px;" />
+      </div>
+
+      <div id="feed" class="feed"></div>
+    </main>
+  </div>
+
+  <script>
+    const COLORS = {
+      plus: "#00e599",
+      minus: "#ff4d6d",
+      zero: "#38bdf8",
+      amb: "#ffb020"
+    };
+
+    let items = [];
+    let shown = 0;
+    let maxComments = 80;
+    let order = "relevance";
+    let filterClass = "all";
+    let running = true;
+
+    const $ = (id) => document.getElementById(id);
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+      }
+    }
+
+    function showErr(msg) {
+      const el = $("errBox");
+      el.textContent = msg || "";
+      el.style.display = msg ? "block" : "none";
+    }
+
+    async function loadDefaults() {
+      const r = await fetch("/api/defaults");
+      const d = await r.json();
+      $("modelDir").value = d.model_dir || "";
+    }
+
+    $("settingsBtn").addEventListener("click", () => {
+      $("settingsPanel").classList.toggle("open");
+    });
+
+    document.querySelectorAll(".preset").forEach((b) => {
+      b.addEventListener("click", () => {
+        $("sourceInput").value = b.dataset.q;
+        $("searchBtn").click();
+      });
+    });
+
+    document.querySelectorAll(".cnt-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".cnt-btn").forEach((x) => x.classList.remove("active-pill"));
+        b.classList.add("active-pill");
+        maxComments = Number(b.dataset.n);
+      });
+    });
+
+    document.querySelectorAll(".ord-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".ord-btn").forEach((x) => x.classList.remove("active-pill"));
+        b.classList.add("active-pill");
+        order = b.dataset.o;
+      });
+    });
+
+    $("searchBtn").addEventListener("click", async () => {
+      showErr("");
+      const query = $("sourceInput").value.trim();
+      if (!query) return showErr("Wpisz hasło lub wybierz temat.");
+      $("statusLine").textContent = "SZUKANIE...";
+      try {
+        const r = await fetch("/api/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query, api_key: $("apiKey").value.trim(), max_results: 6 })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Błąd wyszukiwania.");
+        const sel = $("videoSelect");
+        sel.innerHTML = "";
+        (d.videos || []).forEach((v) => {
+          const opt = document.createElement("option");
+          opt.value = v.video_id;
+          opt.textContent = `${v.title} (${v.channel})`;
+          sel.appendChild(opt);
+        });
+        $("videoBox").style.display = d.videos?.length ? "block" : "none";
+        $("statusLine").textContent = `FILMY: ${d.videos?.length || 0}`;
+      } catch (e) {
+        showErr(e.message);
+        $("statusLine").textContent = "BŁĄD";
+      }
+    });
+
+    $("analyzeBtn").addEventListener("click", async () => {
+      showErr("");
+      const chosen = $("videoBox").style.display !== "none" ? $("videoSelect").value : "";
+      const source = chosen || $("sourceInput").value.trim();
+      if (!source) return showErr("Brak źródła.");
+
+      $("analyzeBtn").disabled = true;
+      $("statusLine").textContent = "ANALIZA...";
+      try {
+        const r = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source,
+            api_key: $("apiKey").value.trim(),
+            model_dir: $("modelDir").value.trim(),
+            max_comments: maxComments,
+            order
+          })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Błąd analizy.");
+
+        items = d.items || [];
+        shown = Math.min(8, items.length);
+        running = true;
+        syncStopBtn();
+        $("videoTitle").textContent = d.video_title || source;
+        $("statusLine").textContent = "STRUMIEŃ AKTYWNY";
+        render();
+      } catch (e) {
+        showErr(e.message);
+        $("statusLine").textContent = "BŁĄD";
+      } finally {
+        $("analyzeBtn").disabled = false;
+      }
+    });
+
+    function syncStopBtn() {
+      const btn = $("stopBtn");
+      if (running) {
+        btn.innerHTML = '<i data-lucide="pause" class="ico"></i><span>ZATRZYMAJ STRUMIEŃ</span>';
+        btn.classList.remove("paused");
+      } else {
+        btn.innerHTML = '<i data-lucide="play" class="ico"></i><span>WZNÓW STRUMIEŃ</span>';
+        btn.classList.add("paused");
+      }
+      refreshIcons();
+    }
+
+    $("stopBtn").addEventListener("click", () => {
+      running = !running;
+      syncStopBtn();
+      $("statusLine").textContent = running ? "STRUMIEŃ AKTYWNY" : "ZATRZYMANO";
+    });
+
+    document.querySelectorAll(".chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active");
+        filterClass = b.dataset.f;
+        render();
+      });
+    });
+
+    $("filterInput").addEventListener("input", render);
+
+    $("csvBtn").addEventListener("click", () => {
+      if (!items.length) return;
+      const cols = ["published_at", "author", "likes", "label", "confidence", "text", "url"];
+      const esc = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+      const csv = [cols.join(","), ...items.map((r) => cols.map((c) => esc(r[c])).join(","))].join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "jarvis_opinie.csv";
+      a.click();
+    });
+
+    function escHtml(s) {
+      return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function render() {
+      const slice = items.slice(0, shown);
+      const c = { plus: 0, minus: 0, zero: 0, amb: 0 };
+      slice.forEach((x) => { if (c[x.label] !== undefined) c[x.label]++; });
+
+      const n = slice.length;
+      const net = n ? (((c.plus - c.minus) / n) * 100).toFixed(1) : "0.0";
+      $("kpiNet").textContent = (Number(net) > 0 ? "+" : "") + net;
+      $("kpiPlus").textContent = c.plus;
+      $("kpiMinus").textContent = c.minus;
+      $("kpiZero").textContent = c.zero;
+      $("kpiAmb").textContent = c.amb;
+
+      const pct = (k) => (n ? (k / n) * 100 : 0);
+      $("bPlus").style.width = pct(c.plus) + "%";
+      $("bAmb").style.width = pct(c.amb) + "%";
+      $("bZero").style.width = pct(c.zero) + "%";
+      $("bMinus").style.width = pct(c.minus) + "%";
+      $("progText").textContent = `${shown} / ${items.length}`;
+
+      const q = $("filterInput").value.trim().toLowerCase();
+      const rows = slice
+        .slice()
+        .reverse()
+        .filter((x) => (filterClass === "all" || x.label === filterClass) && (!q || x.text.toLowerCase().includes(q)));
+
+      $("feed").innerHTML = rows.map((x) => {
+        const col = COLORS[x.label] || "#93adc9";
+        return `
+          <article class="item">
+            <div class="item-top mono">
+              <div class="meta-group">
+                <span>@${escHtml(x.author)}</span>
+                <span class="meta-pair"><i data-lucide="thumbs-up" class="ico-sm"></i>${x.likes}</span>
+                <span class="meta-pair"><i data-lucide="calendar" class="ico-sm"></i>${escHtml(x.published_at)}</span>
+              </div>
+              <span class="tag">
+                <span class="dot" style="background:${col};"></span>
+                ${escHtml(x.label_pl)} (${Math.round((x.confidence || 0) * 100)}%)
+              </span>
+            </div>
+            <div class="item-text">${escHtml(x.text)}</div>
+          </article>
+        `;
+      }).join("");
+
+      refreshIcons();
+    }
+
+    setInterval(() => {
+      if (running && shown < items.length) {
+        shown = Math.min(items.length, shown + 2);
+        render();
+      }
+    }, 1200);
+
+    loadDefaults();
+    refreshIcons();
+  </script>
+</body>
+</html>
