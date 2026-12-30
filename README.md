@@ -93,6 +93,4 @@ W głównym folderze projektu wykonać:
 python -m uvicorn server:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Finalny model znajduje się tutaj: https://huggingface.co/thecookedhan/herbert-polemo-out
-
-Jak znajdę chwilę to wszystko powrzucam/pospinam :)))
+Finalny model znajduje się tutaj (stąd go też bierze aplikacja): https://huggingface.co/thecookedhan/herbert-polemo-out
