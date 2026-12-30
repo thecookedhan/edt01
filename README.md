@@ -33,7 +33,17 @@ W związku z powyższym jako główną metrykę ewaluacji, poza dokładnością,
 
 ## Porównanie
 
-- proste z TF-IDF z regresją logistyczną dla reliability
+Zanim przejdziemy do pełnoprawnego treningu, zrobiłyśmy jeszcze prosty baseline, żeby mieć punkt odniesienia dla bardziej złożonych i kosztownych obliczeniowo modeli językowych. Pozwala nam to oczywiście również ocenić czy pipeline wczytywania danych, podziału na zbiory i liczenia metryk działa poprawnie (bez wycieku danych czy błędów w etykietach). No i przede wszystkim pokazuje ile faktycznie wnosi bardziej zaawansowany model względem prostego klasyfikatora, tj. czy wgl jest sens jego użycia, czy wzrost jakości uzasadnia wyższe zużycie pamięci VRAM i dłuższy czas wykonania.
+
+Jako baseline wykorzystałyśmy TF-IDF z regresją logistyczną, ponieważ nie wymaga GPU ani długiego strojenia hiperparametrów, a dobrze radzi sobie z wysokowymiarową i rzadką reprezentacją słownictwa (w tym n-gramów). Przy okazji pozwoliło nam to również na zastosowanie równoważenia wag klas, co przy wspomnianym wcześniej nierównym ich rozkładzie w zbiorze jest jak najbardziej wskazane :)
+
+Jeśli chodzi o samo wykonanie, to dane ze zbioru podzieliłyśmy zgodnie z oficjalnym podziałem, a teksty zamieniłyśmy na wektory TF-IDF (z uwzględnieniem unigramów i bigramów/ograniczeniem słownika). Następnie wytrenowałyśmy klasyfikator regresji logistycznej.
+
+Poniżej wyniki tego baseline-u:
+
+<img width="518" height="535" alt="image" src="https://github.com/user-attachments/assets/50954d3f-775e-45e9-8ce7-b925bc684ca4" />
+
+Jak widać, na zbiorze testowym model osiągnął dokładność bliską 80% oraz macro-f1 około 0,78. Natomiast rozbicie na poszczególne klasy pokazuje wyraźne różnice w trudności zadania, gdzie najtrudniejsza dla modelu jest klasa mieszana/niejednoznaczna. Jest to dobry punkt wyjścia dla pełnoprawnego modelu językowego, tj. zobaczymy jak on sobie poradzi z tym ciężkim przypadkiem :))
 
 ## Trening modelu
 
