@@ -94,3 +94,8 @@ python -m uvicorn server:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 Finalny model znajduje się tutaj (stąd go też bierze aplikacja): https://huggingface.co/thecookedhan/herbert-polemo-out
+
+<img width="1422" height="136" alt="image" src="https://github.com/user-attachments/assets/b777eace-f3dc-4071-90fd-768b4248de0d" />
+
+Jak widać, język polski nie jest taki prosty (ani dla modelu ani dla Polaka) xD
+
